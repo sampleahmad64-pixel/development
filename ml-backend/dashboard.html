@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS - Algorithmic Trading Terminal</title>
+    <!-- Google Fonts Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-base: #020617;
+            --bg-surface: rgba(15, 23, 42, 0.45);
+            --border-light: rgba(255, 255, 255, 0.07);
+            --border-glow: rgba(59, 130, 246, 0.25);
+            
+            --color-primary: #3b82f6; /* Electric Blue */
+            --color-primary-glow: rgba(59, 130, 246, 0.4);
+            --color-long: #10b981; /* Emerald */
+            --color-long-glow: rgba(16, 185, 129, 0.3);
+            --color-short: #ef4444; /* Rose */
+            --color-short-glow: rgba(239, 68, 68, 0.3);
+            --color-amber: #f59e0b; /* Amber */
+            --color-amber-glow: rgba(245, 158, 11, 0.3);
+            --color-text: #f1f5f9;
+            --color-text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 450px),
+                radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.04), transparent 450px);
+            background-attachment: fixed;
+            color: var(--color-text);
+            min-height: 100vh;
+            padding: 24px;
+            overflow-x: hidden;
+        }
+
+        /* Layout Grid */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Header Style */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            background: var(--bg-surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-badge {
+            background: linear-gradient(135deg, var(--color-primary), #60a5fa);
+            color: #020617;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.2rem;
+            padding: 6px 12px;
+            border-radius: 8px;
+            letter-spacing: 1px;
+            box-shadow: 0 0 15px var(--color-primary-glow);
+        }
+
+        .logo-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1.4rem;
+            letter-spacing: 0.5px;
+        }
+
+        .logo-subtitle {
+            font-size: 0.75rem;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 2px;
+        }
+
+        /* Live Status Monitors */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            background: rgba(255, 255, 255, 0.03);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border-light);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #ef4444; /* Default Disconnected */
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+        }
+
+        .pulse-dot.active {
+            background-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            50% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 14px rgba(16, 185, 129, 1); }
+            100% { transform: scale(0.9); opacity: 0.6; }
+        }
+
+        /* Glassmorphic Panel Cards */
+        .panel-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr 420px;
+            gap: 24px;
+        }
+
+        @media (max-width: 1100px) {
+            .panel-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 12px;
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Active Archetype Display */
+        .archetype-badge {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--color-primary);
+            border: 1px solid var(--border-glow);
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1.3rem;
+            text-align: center;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
+            margin: 8px 0;
+            letter-spacing: 0.5px;
+        }
+
+        .archetype-desc {
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            line-height: 1.4;
+            text-align: center;
+        }
+
+        /* Buttons & Dynamic Controls */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-light);
+            color: var(--color-text);
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary), #2563eb);
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* Spinner Micro-Animation */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Parameter Info Rows */
+        .params-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .param-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .param-label {
+            font-size: 0.7rem;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .param-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Active Deal Tracker Card styles */
+        .deal-card {
+            border: 1px solid var(--border-light);
+            transition: border-color 0.5s ease;
+        }
+
+        .deal-card.long {
+            border-color: var(--color-long-glow);
+            background: linear-gradient(180deg, var(--bg-surface), rgba(16, 185, 129, 0.02));
+        }
+
+        .deal-card.short {
+            border-color: var(--color-short-glow);
+            background: linear-gradient(180deg, var(--bg-surface), rgba(239, 68, 68, 0.02));
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-long {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--color-long);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-short {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--color-short);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .badge-standby {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--color-text-muted);
+            border: 1px solid var(--border-light);
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .price-label {
+            font-size: 0.8rem;
+            color: var(--color-text-muted);
+        }
+
+        .price-val {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+        }
+
+        .price-val.long-text { color: var(--color-long); }
+        .price-val.short-text { color: var(--color-short); }
+
+        /* DCA Ladder Progress Bar */
+        .ladder-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .ladder-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--color-text-muted);
+        }
+
+        .ladder-track {
+            height: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            border: 1px solid var(--border-light);
+            overflow: hidden;
+            display: flex;
+        }
+
+        .ladder-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary), #60a5fa);
+            box-shadow: 0 0 10px var(--color-primary-glow);
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+        }
+
+        .ladder-fill.long {
+            background: linear-gradient(90deg, var(--color-long), #34d399);
+            box-shadow: 0 0 10px var(--color-long-glow);
+        }
+
+        .ladder-fill.short {
+            background: linear-gradient(90deg, var(--color-short), #f87171);
+            box-shadow: 0 0 10px var(--color-short-glow);
+        }
+
+        /* Trade Logs Table */
+        .logs-card {
+            grid-column: 1 / -1;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--color-text-muted);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 500;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--color-text);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .pnl-pill {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+        }
+
+        .pnl-pill.positive {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .pnl-pill.negative {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+
+        /* Custom Standby Screen */
+        .standby-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+            color: var(--color-text-muted);
+            gap: 16px;
+        }
+
+        .standby-icon {
+            font-size: 2.2rem;
+            color: var(--color-primary);
+            animation: breathe 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px var(--color-primary-glow));
+        }
+
+        @keyframes breathe {
+            0% { transform: scale(0.95); opacity: 0.6; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.6; }
+        }
+
+        .standby-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--color-text);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Header -->
+        <header>
+            <div class="logo-section">
+                <div class="logo-badge">NEXUS</div>
+                <div>
+                    <h1 class="logo-title">Trading Terminal</h1>
+                    <div class="logo-subtitle">Local Python-Core Engine</div>
+                </div>
+            </div>
+            
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="pulse-dot" id="ext-status-dot"></span>
+                    <span>Extension Hand:</span>
+                    <strong id="ext-status-text">Disconnected</strong>
+                </div>
+                <div class="status-item">
+                    <span class="pulse-dot active"></span>
+                    <span>Binance Feed:</span>
+                    <strong style="color: #10b981;">Streaming</strong>
+                </div>
+                <div class="status-item">
+                    <span class="pulse-dot active"></span>
+                    <span>Analytical DB:</span>
+                    <strong style="color: #10b981;">DuckDB Connected</strong>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Dashboard Grid -->
+        <div class="panel-grid">
+            
+            <!-- Column 1: System Controller -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                        Bot Controller
+                    </h2>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <div class="param-label" style="font-size: 0.65rem;">System Core Active:</div>
+                    <div style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 6px;">
+                        <span style="display: inline-block; width: 8px; height: 8px; background: #10b981; border-radius: 50%;"></span>
+                        ONLINE - Dry Run
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="btn-train" onclick="triggerTrain()">
+                        <span class="spinner" id="train-spinner"></span>
+                        Run Stage 1 ML Training
+                    </button>
+                    <button class="btn" id="btn-optimize" onclick="triggerOptimize()">
+                        <span class="spinner" id="optimize-spinner"></span>
+                        Run Stage 2 Parameter Tuning
+                    </button>
+                </div>
+                
+                <div style="border-top: 1px solid var(--border-light); padding-top: 16px; display: flex; flex-direction: column; gap: 10px;">
+                    <div class="price-row">
+                        <span class="price-label">Processed ticks:</span>
+                        <strong id="ticks-count">0</strong>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-label">SSE Commands dispatched:</span>
+                        <strong id="commands-count">0</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Column 2: Active Strategy Archetype -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                        Market Regime & Archetype
+                    </h2>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                    <span class="param-label" style="text-align: center;">Master Brain Prediction:</span>
+                    <div class="archetype-badge" id="arch-name">Trend Aggressive</div>
+                    <p class="archetype-desc" id="arch-desc">Supertrend confluence trend tracking. Tight DCA ladders, larger target profit.</p>
+                </div>
+                
+                <div style="border-top: 1px solid var(--border-light); padding-top: 12px;">
+                    <span class="param-label" style="margin-bottom: 8px; display: block;">Tuned Archetype Parameters:</span>
+                    <div class="params-container" id="arch-params">
+                        <div class="param-box">
+                            <span class="param-label">Confluence threshold:</span>
+                            <span class="param-value" id="val-confluence">15 / 25</span>
+                        </div>
+                        <div class="param-box">
+                            <span class="param-label">Target profit:</span>
+                            <span class="param-value" id="val-tp">1.8%</span>
+                        </div>
+                        <div class="param-box">
+                            <span class="param-label">Price deviation:</span>
+                            <span class="param-value" id="val-deviation">0.8%</span>
+                        </div>
+                        <div class="param-box">
+                            <span class="param-label">Max safety orders:</span>
+                            <span class="param-value" id="val-max-so">3</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Column 3: Active Position Tracking -->
+            <div class="card deal-card" id="deal-container">
+                <!-- Dynamically populated deal status or standby -->
+                <div class="standby-wrapper">
+                    <div class="standby-icon">⚡</div>
+                    <h3 class="standby-title">Standby Mode</h3>
+                    <p style="font-size: 0.8rem; line-height: 1.4;">Python is actively scanning websocket tickers. Waiting for indicator confluences to trigger entries...</p>
+                </div>
+            </div>
+            
+        </div>
+        
+        <!-- Trade Execution Logs -->
+        <div class="card logs-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    Analytical Trade Execution Logs (DuckDB Persistence)
+                </h2>
+            </div>
+            
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Trade ID</th>
+                            <th>Symbol</th>
+                            <th>Direction</th>
+                            <th>Status</th>
+                            <th>Initial price</th>
+                            <th>Average entry</th>
+                            <th>Total size ($)</th>
+                            <th>PnL ($)</th>
+                            <th>Safety orders</th>
+                            <th>Open Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trade-log-body">
+                        <!-- Dynamically populated trade logs -->
+                        <tr>
+                            <td colspan="10" style="text-align: center; color: var(--color-text-muted); padding: 40px 0;">
+                                No trades logged in DuckDB yet. Run server and trigger confluences to execute trades.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Script logic to pull data -->
+    <script>
+        const API_URL = "http://localhost:8000";
+
+        async function updateDashboard() {
+            try {
+                const response = await fetch(`${API_URL}/api/dashboard`);
+                if (!response.ok) return;
+                
+                const data = await response.json();
+                
+                // 1. System state
+                const sys = data.system || {};
+                document.getElementById("ticks-count").innerText = sys.total_ticks_processed || 0;
+                document.getElementById("commands-count").innerText = sys.total_commands_dispatched || 0;
+                
+                const dot = document.getElementById("ext-status-dot");
+                const text = document.getElementById("ext-status-text");
+                if (sys.extension_connected) {
+                    dot.classList.add("active");
+                    text.innerText = "Connected";
+                    text.style.color = "#10b981";
+                } else {
+                    dot.classList.remove("active");
+                    text.innerText = "Disconnected";
+                    text.style.color = "#ef4444";
+                }
+                
+                // 2. Archetype details
+                const arch = data.archetype || {};
+                const details = arch.details || {};
+                document.getElementById("arch-name").innerText = arch.name || "Trend Aggressive";
+                document.getElementById("arch-desc").innerText = details.description || "";
+                
+                // Tuned parameters
+                const minConf = details.minConfluence || 0;
+                const weights = details.weights || {};
+                const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
+                document.getElementById("val-confluence").innerText = `${minConf} / ${totalWeight}`;
+                
+                const dca = details.dca || {};
+                document.getElementById("val-tp").innerText = `${dca.takeProfitPercent || 0}%`;
+                document.getElementById("val-deviation").innerText = `${dca.priceDeviation || 0}%`;
+                document.getElementById("val-max-so").innerText = dca.maxSafetyOrders || 0;
+                
+                // 3. Active Position Tracker
+                const dealCard = document.getElementById("deal-container");
+                const active = data.active_deal;
+                
+                if (active) {
+                    // Position details are active! Render deal card.
+                    const isLong = active.direction === "long";
+                    dealCard.className = `card deal-card ${active.direction}`;
+                    
+                    const maxSO = active.config?.maxSafetyOrders || 3;
+                    const filledSO = active.safety_orders_filled || 0;
+                    const fillPercent = Math.min((filledSO / maxSO) * 100, 100);
+                    
+                    dealCard.innerHTML = `
+                        <div class="card-header">
+                            <h2 class="card-title">
+                                <span class="badge ${isLong ? 'badge-long' : 'badge-short'}">${active.direction.toUpperCase()}</span>
+                                ${active.symbol}
+                            </h2>
+                            <span class="badge" style="background: rgba(255,255,255,0.06); font-family: 'Outfit';">${active.status.toUpperCase()} SEGMENT</span>
+                        </div>
+                        
+                        <div style="display: flex; flex-direction: column; gap: 14px;">
+                            <div class="price-row">
+                                <span class="price-label">Weighted Average Entry:</span>
+                                <span class="price-val">${active.avg_price.toFixed(4)}</span>
+                            </div>
+                            <div class="price-row">
+                                <span class="price-label">Take Profit Target:</span>
+                                <span class="price-val ${isLong ? 'long-text' : 'short-text'}">${active.take_profit_price.toFixed(4)}</span>
+                            </div>
+                            <div class="price-row">
+                                <span class="price-label">Stop Loss Trigger:</span>
+                                <span class="price-val" style="color: #64748b;">${active.stop_loss_price.toFixed(4)}</span>
+                            </div>
+                            <div class="price-row">
+                                <span class="price-label">Total Allocated Sizing:</span>
+                                <span class="price-val" style="color: #f8fafc;">$${active.total_size.toFixed(2)}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="ladder-container">
+                            <div class="ladder-header">
+                                <span>DCA Ladders: <strong>${filledSO} / ${maxSO} filled</strong></span>
+                                <span>SO Price: ${active.next_so_price.toFixed(4)}</span>
+                            </div>
+                            <div class="ladder-track">
+                                <div class="ladder-fill ${active.direction}" style="width: ${fillPercent}%"></div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Standby Mode
+                    dealCard.className = "card deal-card";
+                    dealCard.innerHTML = `
+                        <div class="standby-wrapper">
+                            <div class="standby-icon">⚡</div>
+                            <h3 class="standby-title">Standby Mode</h3>
+                            <p style="font-size: 0.8rem; line-height: 1.4;">Python is actively scanning websocket tickers. Waiting for indicator confluences to trigger entries...</p>
+                        </div>
+                    `;
+                }
+                
+                // 4. Trade logs
+                const trades = data.recent_trades || [];
+                const logBody = document.getElementById("trade-log-body");
+                
+                if (trades.length > 0) {
+                    let html = "";
+                    trades.forEach(t => {
+                        const isProfit = t.pnl > 0;
+                        const isLoss = t.pnl < 0;
+                        let pnlClass = "";
+                        let pnlText = `$${t.pnl.toFixed(2)}`;
+                        if (isProfit) {
+                            pnlClass = "positive";
+                            pnlText = `+$${t.pnl.toFixed(2)}`;
+                        } else if (isLoss) {
+                            pnlClass = "negative";
+                        }
+                        
+                        html += `
+                            <tr>
+                                <td><code style="color: #60a5fa;">${t.trade_id}</code></td>
+                                <td><strong>${t.symbol}</strong></td>
+                                <td><span class="badge ${t.direction === 'long' ? 'badge-long' : 'badge-short'}">${t.direction.toUpperCase()}</span></td>
+                                <td><span style="font-size: 0.8rem; color: #94a3b8; text-transform: uppercase;">${t.status}</span></td>
+                                <td>${t.initial_entry_price.toFixed(4)}</td>
+                                <td>${t.average_entry_price.toFixed(4)}</td>
+                                <td>$${t.total_size.toFixed(2)}</td>
+                                <td><span class="pnl-pill ${pnlClass}">${pnlText}</span></td>
+                                <td><strong style="color: #3b82f6;">${t.safety_orders_filled}</strong></td>
+                                <td style="color: var(--color-text-muted); font-size: 0.8rem;">${t.open_timestamp}</td>
+                            </tr>
+                        `;
+                    });
+                    logBody.innerHTML = html;
+                } else {
+                    logBody.innerHTML = `
+                        <tr>
+                            <td colspan="10" style="text-align: center; color: var(--color-text-muted); padding: 40px 0;">
+                                No trades logged in DuckDB yet. Run server and trigger confluences to execute trades.
+                            </td>
+                        </tr>
+                    `;
+                }
+                
+            } catch (err) {
+                // Silent fail on load
+            }
+        }
+
+        // Trigger buttons
+        async function triggerTrain() {
+            const btn = document.getElementById("btn-train");
+            const spinner = document.getElementById("train-spinner");
+            
+            btn.classList.add("btn-loading");
+            spinner.style.display = "inline-block";
+            
+            try {
+                const response = await fetch(`${API_URL}/api/train`, { method: "POST" });
+                const res = await response.json();
+                alert("Stage 1 Offline ML Training initiated in the background successfully!");
+            } catch (e) {
+                alert("Failed to initiate ML training: " + e.message);
+            } finally {
+                btn.classList.remove("btn-loading");
+                spinner.style.display = "none";
+            }
+        }
+
+        async function triggerOptimize() {
+            const btn = document.getElementById("btn-optimize");
+            const spinner = document.getElementById("optimize-spinner");
+            
+            btn.classList.add("btn-loading");
+            spinner.style.display = "inline-block";
+            
+            try {
+                const response = await fetch(`${API_URL}/api/optimize`, { method: "POST" });
+                const res = await response.json();
+                alert("Stage 2 Dynamic Parameter Tuning initiated in the background successfully!");
+            } catch (e) {
+                alert("Failed to initiate dynamic tuning: " + e.message);
+            } finally {
+                btn.classList.remove("btn-loading");
+                spinner.style.display = "none";
+            }
+        }
+
+        // Poll every 1 second
+        setInterval(updateDashboard, 1000);
+        updateDashboard();
+    </script>
+</body>
+</html>

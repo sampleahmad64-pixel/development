@@ -1,0 +1,36 @@
+{
+    "manifest_version": 3,
+    "name": "Nexus Execution Agent",
+    "version": "2.0.0",
+    "description": "Minimal execution agent for the local Python Core trading brain on MEXC.",
+    "permissions": [
+        "tabs",
+        "scripting",
+        "storage"
+    ],
+    "host_permissions": [
+        "https://www.mexc.com/*",
+        "https://futures.mexc.com/*"
+    ],
+    "background": {
+        "service_worker": "background/service-worker.js",
+        "type": "module"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://www.mexc.com/*",
+                "https://futures.mexc.com/*"
+            ],
+            "js": [
+                "content/mexc-executor.js"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "icons": {
+        "16": "assets/icon16.png",
+        "48": "assets/icon48.png",
+        "128": "assets/icon128.png"
+    }
+}
